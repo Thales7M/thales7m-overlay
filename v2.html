@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>THALES7M - OBS Overlay Animado</title>
+    <!-- FontAwesome para os ícones sociais -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Fonte com estilo Gamer / Montserrat & Rajdhani -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@1,900&family=Rajdhani:wght@700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Configuração de transparência do canvas do OBS Studio */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background-color: transparent;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        /* Container Principal do Banner com Animação de Entrada */
+        .overlay-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+            filter: drop-shadow(0px 10px 25px rgba(0, 0, 0, 0.85));
+            animation: bannerEntrance 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Borda Externa Glow Dourada Animada */
+        .banner-glow-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+            background: #000;
+            padding: 3px;
+            /* Recorte chanfrado geométrico preciso da imagem original */
+            clip-path: polygon(
+                20px 0%, 
+                100% 0%, 
+                calc(100% - 25px) 100%, 
+                0% 100%
+            );
+        }
+
+        /* Linha de borda superior e inferior dourada luminosa */
+        .banner-glow-wrapper::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                90deg, 
+                #a88432 0%, 
+                #ffe082 25%, 
+                #d4af37 50%, 
+                #fff7d6 75%, 
+                #a88432 100%
+            );
+            background-size: 200% 100%;
+            animation: goldGlowMove 4s linear infinite;
+            z-index: 1;
+        }
+
+        /* Corpo Interno do Banner */
+        .banner-body {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            background: linear-gradient(180deg, #18191c 0%, #0c0d0e 50%, #050506 100%);
+            padding: 12px 35px 12px 25px;
+            clip-path: polygon(
+                18px 0%, 
+                100% 0%, 
+                calc(100% - 24px) 100%, 
+                0% 100%
+            );
+            border-top: 1px solid rgba(255, 224, 130, 0.6);
+            border-bottom: 1px solid rgba(212, 175, 55, 0.4);
+            overflow: hidden;
+        }
+
+        /* Seção Esquerda: Redes Sociais */
+        .social-section {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            padding-right: 20px;
+            margin-right: 20px;
+            border-right: 2px solid #d4af37;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        /* Efeito de brilho pulsante na divisória */
+        .social-section::after {
+            content: '';
+            position: absolute;
+            right: -2px;
+            top: 10%;
+            height: 80%;
+            width: 2px;
+            background: #fff;
+            box-shadow: 0 0 10px #ffe082, 0 0 20px #d4af37;
+            animation: pulseDivider 2s ease-in-out infinite alternate;
+        }
+
+        .social-icon {
+            color: #ffffff;
+            font-size: 26px;
+            transition: all 0.3s ease;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.4));
+        }
+
+        .social-icon svg {
+            width: 23px;
+            height: 23px;
+            fill: currentColor;
+            display: block;
+        }
+
+        .social-icon:nth-child(1) { animation: iconPulse 3s ease-in-out infinite 0s; }
+        .social-icon:nth-child(2) { animation: iconPulse 3s ease-in-out infinite 0.32s; }
+        .social-icon:nth-child(3) { animation: iconPulse 3s ease-in-out infinite 0.64s; }
+        .social-icon:nth-child(4) { animation: iconPulse 3s ease-in-out infinite 0.96s; }
+        .social-icon:nth-child(5) { animation: iconPulse 3s ease-in-out infinite 1.28s; }
+
+        /* Seção Principal: Container com tamanho fixo via Grid para não pular nas transições */
+        .brand-text-container {
+            display: grid;
+            align-items: center;
+            justify-items: center;
+            position: relative;
+            overflow: hidden;
+            padding: 4px 10px;
+            height: 54px;
+            min-width: 318px;
+        }
+
+        .slide {
+            grid-area: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+            font-style: italic;
+            font-weight: 900;
+            line-height: 1;
+            opacity: 0;
+            transform: translateY(24px) scale(0.96);
+            filter: blur(4px);
+            transition:
+                opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+                filter 0.6s ease;
+            pointer-events: none;
+        }
+
+        .slide.active {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            filter: blur(0);
+        }
+
+        .slide.exit {
+            opacity: 0;
+            transform: translateY(-24px) scale(0.96);
+            filter: blur(4px);
+        }
+
+        /* Slide 1: Original @ THALES 7M */
+        .slide-original {
+            font-size: 46px;
+            letter-spacing: 2px;
+        }
+
+        /* Slide 2 e 3: Mensagens alternadas no mesmo tamanho/layout */
+        .slide-message {
+            font-size: 27px;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            gap: 10px;
+        }
+
+        .slide-icon {
+            font-size: 24px;
+            filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.7));
+        }
+
+        .slide-icon.twitch-color {
+            color: #9146ff;
+            filter: drop-shadow(0 0 8px rgba(145, 70, 255, 0.75));
+        }
+
+        .slide-icon.gold-color {
+            color: #ffe082;
+        }
+
+        /* Arroba discreto à esquerda do THALES */
+        .text-at {
+            font-size: 22px;
+            color: #d4af37;
+            margin-right: 6px;
+            text-shadow: 
+                0 0 8px rgba(212, 175, 55, 0.5),
+                1px 1px 3px rgba(0, 0, 0, 0.9);
+            align-self: center;
+        }
+
+        /* Texto Branco Metalizado */
+        .text-thales, .text-white {
+            color: #ffffff;
+            text-shadow: 
+                0 0 10px rgba(255, 255, 255, 0.3),
+                2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        .text-thales {
+            margin-right: 4px;
+        }
+
+        /* Texto Dourado com Gradiente */
+        .text-7m, .text-gold {
+            background: linear-gradient(180deg, #fff2a3 0%, #d4af37 45%, #aa7c11 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0px 2px 4px rgba(0, 0, 0, 0.9));
+            position: relative;
+        }
+
+        /* Efeito de Varredura de Luz Metalizada (Shimmer Sweep) */
+        .shimmer-overlay {
+            position: absolute;
+            top: 0;
+            left: -150%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                90deg,
+                transparent 0%,
+                rgba(255, 255, 255, 0) 20%,
+                rgba(255, 255, 255, 0.6) 50%,
+                rgba(255, 224, 130, 0.8) 65%,
+                transparent 100%
+            );
+            transform: skewX(-25deg);
+            animation: shimmerSweep 4.5s ease-in-out infinite;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        /* Pontas Chanfradas Douradas Laterais */
+        .accent-wing {
+            position: absolute;
+            right: -14px;
+            top: 0;
+            height: 100%;
+            width: 30px;
+            background: linear-gradient(135deg, #ffe082 0%, #d4af37 50%, #8a640f 100%);
+            clip-path: polygon(70% 0, 100% 0, 30% 100%, 0 100%);
+            z-index: 3;
+            box-shadow: -2px 0 10px rgba(212, 175, 55, 0.5);
+            animation: wingGlow 2.5s ease-in-out infinite alternate;
+        }
+
+        /* Partículas de Luz no Fundo */
+        .sparkle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: #ffe082;
+            box-shadow: 0 0 6px #ffe082;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 4;
+            animation: sparkleFly 3s infinite ease-out;
+        }
+
+        /* ANIMAÇÕES KEYFRAMES */
+
+        /* Entrada Suave com Efeito 3D */
+        @keyframes bannerEntrance {
+            0% {
+                opacity: 0;
+                transform: translateX(-80px) scale(0.92);
+                filter: blur(10px) drop-shadow(0px 0px 0px rgba(0,0,0,0));
+            }
+            100% {
+                opacity: 1;
+                transform: translateX(0) scale(1);
+                filter: drop-shadow(0px 10px 25px rgba(0, 0, 0, 0.85));
+            }
+        }
+
+        /* Movimento do Dourado na Borda */
+        @keyframes goldGlowMove {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+
+        /* Passagem de Luz em Diagonal */
+        @keyframes shimmerSweep {
+            0%, 20% {
+                left: -150%;
+            }
+            70%, 100% {
+                left: 200%;
+            }
+        }
+
+        /* Pulsação dos Ícones Sociais */
+        @keyframes iconPulse {
+            0%, 100% {
+                transform: scale(1);
+                color: #ffffff;
+                filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.4));
+            }
+            50% {
+                transform: scale(1.15);
+                color: #ffe082;
+                filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.8));
+            }
+        }
+
+        /* Pulsação da Divisória */
+        @keyframes pulseDivider {
+            0% { opacity: 0.6; height: 70%; }
+            100% { opacity: 1; height: 95%; box-shadow: 0 0 12px #ffe082; }
+        }
+
+        /* Brilho da Ponta Dourada */
+        @keyframes wingGlow {
+            0% { filter: brightness(0.9); }
+            100% { filter: brightness(1.3) drop-shadow(0 0 8px rgba(255, 224, 130, 0.8)); }
+        }
+
+        /* Partículas flutuantes */
+        @keyframes sparkleFly {
+            0% {
+                opacity: 0;
+                transform: translate(0, 0) scale(0);
+            }
+            50% {
+                opacity: 1;
+                transform: translate(20px, -15px) scale(1.2);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(40px, -30px) scale(0);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Container Principal do Banner -->
+    <div class="overlay-container">
+        <div class="banner-glow-wrapper">
+            <div class="banner-body">
+                
+                <!-- Varredura de Brilho -->
+                <div class="shimmer-overlay"></div>
+
+                <!-- Ícones de Redes Sociais -->
+                <div class="social-section">
+                    <i class="fa-brands fa-instagram social-icon" title="Instagram"></i>
+                    <i class="fa-brands fa-twitch social-icon" title="Twitch"></i>
+                    <i class="fa-brands fa-youtube social-icon" title="YouTube"></i>
+                    <i class="fa-brands fa-tiktok social-icon" title="TikTok"></i>
+                    <span class="social-icon" title="Kick">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M3 2h6.5v6.5h2.2V6.3h2.2V4.1H21v5.6h-2.2v2.2h-2.2v2.2h2.2v2.2H21V22h-7.1v-2.2h-2.2v-2.2H9.5V22H3V2z"/>
+                        </svg>
+                    </span>
+                </div>
+
+                <!-- Nome da Marca Gamer e Mensagens com Transição -->
+                <div class="brand-text-container">
+                    <!-- 1: Original -->
+                    <div class="slide slide-original active">
+                        <span class="text-at">@</span>
+                        <span class="text-thales">THALES</span>
+                        <span class="text-7m">7M</span>
+                    </div>
+
+                    <!-- 2: Me siga em todas as redes -->
+                    <div class="slide slide-message" style="font-size: 21px; letter-spacing: 0.8px;">
+                        <span class="text-white">ME SIGA EM</span>
+                        <span class="text-gold">TODAS AS REDES</span>
+                    </div>
+
+                    <!-- 3: LivePix na Bio -->
+                    <div class="slide slide-message">
+                        <i class="fa-solid fa-qrcode slide-icon gold-color"></i>
+                        <span class="text-gold">LIVEPIX</span>
+                        <span class="text-white">NA BIO</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        
+        <!-- Detalhe da Asa Dourada no Canto -->
+        <div class="accent-wing"></div>
+    </div>
+
+    <script>
+        // Ciclo de transições entre os 3 textos (a cada 4 segundos)
+        const slides = document.querySelectorAll('.slide');
+        let currentSlide = 0;
+
+        setInterval(() => {
+            const prevSlide = slides[currentSlide];
+            prevSlide.classList.remove('active');
+            prevSlide.classList.add('exit');
+
+            currentSlide = (currentSlide + 1) % slides.length;
+            const nextSlide = slides[currentSlide];
+            nextSlide.classList.remove('exit');
+            nextSlide.classList.add('active');
+
+            // Limpa a classe de saída após a animação para a próxima entrada
+            setTimeout(() => {
+                prevSlide.classList.remove('exit');
+            }, 650);
+        }, 4000);
+
+        // Sistema de Geração de Partículas Douradas Dinâmicas
+        function createSparkle() {
+            const container = document.querySelector('.overlay-container');
+            if(!container) return;
+
+            const sparkle = document.createElement('div');
+            sparkle.className = 'sparkle';
+            
+            // Posição inicial aleatória dentro da área do banner
+            const rect = container.getBoundingClientRect();
+            const posX = Math.random() * (rect.width - 40);
+            const posY = Math.random() * rect.height;
+            
+            sparkle.style.left = posX + 'px';
+            sparkle.style.top = posY + 'px';
+            
+            // Tamanho aleatório
+            const size = Math.random() * 3 + 2;
+            sparkle.style.width = size + 'px';
+            sparkle.style.height = size + 'px';
+
+            container.appendChild(sparkle);
+
+            // Remover após o término da animação
+            setTimeout(() => {
+                sparkle.remove();
+            }, 3000);
+        }
+
+        // Gera uma nova partícula a cada 600ms
+        setInterval(createSparkle, 600);
+    </script>
+</body>
+</html>
